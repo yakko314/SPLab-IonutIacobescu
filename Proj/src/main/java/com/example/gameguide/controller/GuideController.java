@@ -7,6 +7,7 @@ import com.example.gameguide.dto.CreateChapterRequest;
 import com.example.gameguide.dto.CreateGuideRequest;
 import com.example.gameguide.dto.CreateTaskRequest;
 import com.example.gameguide.dto.GuideListItemDTO;
+import com.example.gameguide.dto.GuideSummaryDTO;
 import com.example.gameguide.service.GuideService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -60,5 +62,12 @@ public class GuideController {
     @GetMapping("/guides/{guideId}")
     public GameGuide getGuideTree(@PathVariable Long guideId) {
         return guideService.getGuideTree(guideId);
+    }
+
+    @GetMapping("/guides/{guideId}/summary")
+    public GuideSummaryDTO getGuideSummary(
+            @PathVariable Long guideId,
+            @RequestParam(defaultValue = "standard") String mode) {
+        return guideService.getGuideSummary(guideId, mode);
     }
 }
