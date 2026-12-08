@@ -6,6 +6,7 @@ import com.example.gameguide.domain.GuideChapter;
 import com.example.gameguide.dto.CreateChapterRequest;
 import com.example.gameguide.dto.CreateGuideRequest;
 import com.example.gameguide.dto.CreateTaskRequest;
+import com.example.gameguide.dto.GuideListItemDTO;
 import com.example.gameguide.repository.AchievementTaskRepository;
 import com.example.gameguide.repository.GameGuideRepository;
 import com.example.gameguide.repository.GuideChapterRepository;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Service
 public class GuideService {
@@ -66,5 +69,35 @@ public class GuideService {
         );
         chapter.addTask(task);
         return taskRepository.save(task);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GuideListItemDTO> listGuides() {
+        return guideRepository.findAllByOrderByIdAsc().stream()
+                .map(guide -> {
+                    int chapterCount = guide.getChapters().size();
+                    int taskCount = guide.getChapters().stream()
+                            .mapToInt(chapter -> chapter.getTasks().size())
+                            .sum();
+                    return new GuideListItemDTO(
+                            guide.getId(),
+                            guide.getTitle(),
+                            guide.getPlatform(),
+                            chapterCount,
+                            taskCount,
+                            guide.getEstimatedMinutes(),
+                            guide.getMissableCount()
+                    );
+                })
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public GameGuide getGuideTree(Long guideId) {
+        GameGuide guide = guideRepository.findWithChaptersById(guideId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guide not found: " + guideId));
+        chapterRepository.findWithTasksByGuideIdOrderByOrderIndexAscIdAsc(guideId);
+        guide.getChapters().forEach(chapter -> chapter.getTasks().size());
+        return guide;
     }
 }
