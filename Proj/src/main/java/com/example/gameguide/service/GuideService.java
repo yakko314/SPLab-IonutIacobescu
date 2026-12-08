@@ -123,6 +123,13 @@ public class GuideService {
         guide.accept(visitor);
         return visitor.toSummaryDTO(normalizedMode, strategy);
     }
+    @Transactional
+    public AchievementTask toggleTaskCompleted(Long taskId) {
+        AchievementTask task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found: " + taskId));
+        task.setCompleted(!task.isCompleted());
+        return taskRepository.save(task);
+    }
 
     private GameGuide loadGuideTree(Long guideId) {
         GameGuide guide = guideRepository.findWithChaptersById(guideId)
