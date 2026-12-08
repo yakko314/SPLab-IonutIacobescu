@@ -70,4 +70,9 @@ public class GuideController {
             @RequestParam(defaultValue = "standard") String mode) {
         return guideService.getGuideSummary(guideId, mode);
     }
+
+    @PostMapping("/tasks/{taskId}/toggle")
+    public AchievementTask toggleTask(@PathVariable Long taskId) {
+        return guideService.toggleTaskCompleted(taskId);
+    }
 }

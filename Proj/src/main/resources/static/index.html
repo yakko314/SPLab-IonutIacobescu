@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>100% / Platinum Trophy Game Guide</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+  <style>
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout-grid { grid-template-columns: 1fr; }
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .metric-box {
+      padding: 0.75rem;
+      border-radius: var(--pico-border-radius);
+      background: var(--pico-card-sectioning-background-color);
+      text-align: center;
+    }
+    .metric-box strong {
+      display: block;
+      font-size: 1.35rem;
+    }
+    .warning-box {
+      padding: 0.75rem 1rem;
+      border-left: 4px solid #d93526;
+      background: rgba(217, 53, 38, 0.1);
+      border-radius: var(--pico-border-radius);
+      margin-top: 0.75rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.3rem;
+      border-radius: 4px;
+      background: var(--pico-secondary-background);
+      color: var(--pico-secondary-inverse);
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+    .badge-missable {
+      background: #d93526;
+      color: #fff;
+    }
+    .badge svg,
+    .toggle-done-btn svg {
+      width: 0.95rem;
+      height: 0.95rem;
+      flex-shrink: 0;
+    }
+    .toggle-done-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.3rem;
+      margin: 0 0.35rem 0 0;
+      border-radius: 4px;
+      border: 1px solid var(--pico-muted-border-color);
+      background: transparent;
+      color: var(--pico-muted-color);
+      cursor: pointer;
+      vertical-align: middle;
+      width: auto;
+    }
+    .toggle-done-btn.is-done {
+      background: #2a9d8f;
+      border-color: #2a9d8f;
+      color: #fff;
+    }
+    .task-card {
+      padding: 0.75rem;
+      margin-bottom: 0.65rem;
+      border: 1px solid var(--pico-muted-border-color);
+      border-radius: var(--pico-border-radius);
+    }
+    .task-card img {
+      max-height: 220px;
+      margin-top: 0.5rem;
+      border-radius: var(--pico-border-radius);
+      border: 1px solid var(--pico-muted-border-color);
+    }
+  </style>
+</head>
+<body>
+<main class="container">
+  <header>
+    <hgroup>
+      <h1>100% / Platinum Trophy Game Guide</h1>
+    </hgroup>
+
+    <label for="guideSelect"><strong>Active Game Guide</strong></label>
+    <select id="guideSelect"></select>
+  </header>
+
+  <div class="layout-grid">
+    <!-- Left Column: Forms -->
+    <section>
+      <article>
+        <header><strong>1. Add Game Guide</strong></header>
+        <form id="guideForm">
+          <input type="text" id="guideTitle" placeholder="Guide Title (e.g. Hollow Knight 112%)" required />
+          <input type="text" id="guidePlatform" placeholder="Platform (e.g. PC / Switch)" required />
+          <button type="submit">Create Guide</button>
+        </form>
+      </article>
+
+      <article>
+        <header><strong>2. Add Chapter to Active Guide</strong></header>
+        <form id="chapterForm">
+          <input type="text" id="chapterTitle" placeholder="Chapter Title" required />
+          <input type="number" id="chapterOrder" placeholder="Order Index" value="1" min="0" required />
+          <button type="submit">Add Chapter</button>
+        </form>
+      </article>
+
+      <article>
+        <header><strong>3. Add Achievement Task</strong></header>
+        <form id="taskForm">
+          <label for="taskChapterSelect">Target Chapter</label>
+          <select id="taskChapterSelect" required></select>
+
+          <input type="text" id="taskTitle" placeholder="Task / Trophy Title" required />
+
+          <label for="taskBlockType">Block Type</label>
+          <select id="taskBlockType">
+            <option value="HINT">HINT</option>
+            <option value="MAP_IMAGE">MAP_IMAGE</option>
+            <option value="TIME_ESTIMATE">TIME_ESTIMATE</option>
+            <option value="MISSABLE_WARNING">MISSABLE_WARNING</option>
+          </select>
+
+          <textarea id="taskContent" rows="2" placeholder="Hint text, warning details, or image URL (/images/...)"></textarea>
+
+          <label for="taskMinutes">Estimated Minutes</label>
+          <input type="number" id="taskMinutes" value="10" min="0" required />
+
+          <fieldset>
+            <label>
+              <input type="checkbox" id="taskMissable" />
+              Missable Trophy / Objective
+            </label>
+            <label>
+              <input type="checkbox" id="taskCompleted" />
+              Already Completed
+            </label>
+          </fieldset>
+
+          <button type="submit">Add Task</button>
+        </form>
+      </article>
+    </section>
+
+    <!-- Right Column: Summary & Composite Tree -->
+    <section>
+      <article id="summaryCard">
+        <header style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+          <strong>Guide Summary</strong>
+          <select id="strategyMode" style="width:auto; margin:0;">
+            <option value="standard">Standard</option>
+            <option value="casual">Casual (+25% more time)</option>
+          </select>
+        </header>
+
+        <div class="metrics-grid" id="metricsGrid"></div>
+        <div id="warningsContainer"></div>
+      </article>
+
+      <article>
+        <header><strong>Guide Tree</strong></header>
+        <div id="treeContainer"></div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script>
+  const guideSelect = document.getElementById('guideSelect');
+  const taskChapterSelect = document.getElementById('taskChapterSelect');
+  const strategyMode = document.getElementById('strategyMode');
+  const metricsGrid = document.getElementById('metricsGrid');
+  const warningsContainer = document.getElementById('warningsContainer');
+  const treeContainer = document.getElementById('treeContainer');
+
+  const BLOCK_ICONS = {
+    HINT: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`,
+    MAP_IMAGE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+    TIME_ESTIMATE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    MISSABLE_WARNING: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    MISSABLE_FLAG: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    DONE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+    NOT_DONE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>`
+  };
+
+  let currentGuideId = null;
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function loadGuides(selectId = null) {
+    const res = await fetch('/api/guides');
+    const guides = await res.json();
+
+    guideSelect.innerHTML = '';
+    if (guides.length === 0) {
+      guideSelect.innerHTML = '<option value="">No guides available</option>';
+      currentGuideId = null;
+      treeContainer.innerHTML = '<p>Create a guide on the left to begin.</p>';
+      return;
+    }
+
+    guides.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g.id;
+      opt.textContent = `${g.title} (${g.platform})`;
+      guideSelect.appendChild(opt);
+    });
+
+    currentGuideId = selectId || currentGuideId || guides[0].id;
+    guideSelect.value = currentGuideId;
+    await refreshActiveGuide();
+  }
+
+  async function refreshActiveGuide() {
+    if (!currentGuideId) return;
+
+    const [treeRes, summaryRes] = await Promise.all([
+      fetch(`/api/guides/${currentGuideId}`),
+      fetch(`/api/guides/${currentGuideId}/summary?mode=${encodeURIComponent(strategyMode.value)}`)
+    ]);
+
+    const guide = await treeRes.json();
+    const summary = await summaryRes.json();
+
+    renderSummary(summary);
+    renderTree(guide);
+  }
+
+  async function toggleTask(taskId) {
+    const res = await fetch(`/api/tasks/${taskId}/toggle`, { method: 'POST' });
+    if (res.ok) {
+      await refreshActiveGuide();
+    }
+  }
+
+  function renderSummary(summary) {
+    metricsGrid.innerHTML = `
+      <div class="metric-box"><small>Chapters</small><strong>${summary.totalChapters}</strong></div>
+      <div class="metric-box"><small>Tasks</small><strong>${summary.completedTasks} / ${summary.totalTasks}</strong></div>
+      <div class="metric-box"><small>Raw Time</small><strong>${summary.totalEstimatedMinutes}m</strong></div>
+      <div class="metric-box"><small>Adjusted (${escapeHtml(summary.mode)})</small><strong>${summary.adjustedEstimatedMinutes}m</strong></div>
+      <div class="metric-box"><small>Missables</small><strong>${summary.missableCount}</strong></div>
+    `;
+
+    if (summary.missableWarnings && summary.missableWarnings.length > 0) {
+      const items = summary.missableWarnings.map(w => `<li>${escapeHtml(w)}</li>`).join('');
+      warningsContainer.innerHTML = `
+        <div class="warning-box">
+          <strong>Missable Warnings</strong>
+          <ul style="margin-bottom:0;">${items}</ul>
+        </div>
+      `;
+    } else {
+      warningsContainer.innerHTML = '';
+    }
+  }
+
+  function renderTree(guide) {
+    taskChapterSelect.innerHTML = '';
+    treeContainer.innerHTML = '';
+
+    const chapters = guide.chapters || [];
+    if (chapters.length === 0) {
+      taskChapterSelect.innerHTML = '<option value="">Add a chapter first</option>';
+      treeContainer.innerHTML = '<p>No chapters yet.</p>';
+      return;
+    }
+
+    chapters.forEach(ch => {
+      const opt = document.createElement('option');
+      opt.value = ch.id;
+      opt.textContent = `${ch.orderIndex}. ${ch.title}`;
+      taskChapterSelect.appendChild(opt);
+
+      const tasks = ch.tasks || [];
+      const chMinutes = tasks.reduce((sum, t) => sum + (t.estimatedMinutes || 0), 0);
+
+      const tasksHtml = tasks.length === 0
+        ? '<p><small>No tasks in this chapter.</small></p>'
+        : tasks.map(t => `
+            <div class="task-card">
+              <div>
+                <button
+                  type="button"
+                  class="toggle-done-btn ${t.completed ? 'is-done' : ''}"
+                  title="${t.completed ? 'Mark as not done' : 'Mark as done'}"
+                  aria-label="${t.completed ? 'Mark as not done' : 'Mark as done'}"
+                  onclick="toggleTask(${t.id})">
+                  ${t.completed ? BLOCK_ICONS.DONE : BLOCK_ICONS.NOT_DONE}
+                </button>
+                <span class="badge" title="${escapeHtml(t.blockType)}" aria-label="${escapeHtml(t.blockType)}">${BLOCK_ICONS[t.blockType] || ''}</span>
+                ${t.missable ? `<span class="badge badge-missable" title="Missable" aria-label="Missable">${BLOCK_ICONS.MISSABLE_FLAG}</span>` : ''}
+                <strong>${escapeHtml(t.title)}</strong>
+                <small>(${t.estimatedMinutes} min)</small>
+              </div>
+              ${t.content ? `<p style="margin:0.4rem 0 0;">${escapeHtml(t.content)}</p>` : ''}
+              ${t.blockType === 'MAP_IMAGE' && t.content
+                ? `<img src="${escapeHtml(t.content)}" alt="${escapeHtml(t.title)}" />`
+                : ''}
+            </div>
+          `).join('');
+
+      const details = document.createElement('details');
+      details.open = true;
+      details.innerHTML = `
+        <summary><strong>${escapeHtml(ch.title)}</strong> &mdash; ${tasks.length} tasks (${chMinutes} min)</summary>
+        <div style="padding-top:0.5rem;">${tasksHtml}</div>
+      `;
+      treeContainer.appendChild(details);
+    });
+  }
+
+  guideSelect.addEventListener('change', async (e) => {
+    currentGuideId = e.target.value;
+    await refreshActiveGuide();
+  });
+
+  strategyMode.addEventListener('change', refreshActiveGuide);
+
+  document.getElementById('guideForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await fetch('/api/guides', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('guideTitle').value,
+        platform: document.getElementById('guidePlatform').value
+      })
+    });
+    if (res.ok) {
+      const created = await res.json();
+      e.target.reset();
+      await loadGuides(created.id);
+    }
+  });
+
+  document.getElementById('chapterForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentGuideId) return;
+    const res = await fetch(`/api/guides/${currentGuideId}/chapters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('chapterTitle').value,
+        orderIndex: Number(document.getElementById('chapterOrder').value)
+      })
+    });
+    if (res.ok) {
+      e.target.reset();
+      await refreshActiveGuide();
+    }
+  });
+
+  document.getElementById('taskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chapterId = taskChapterSelect.value;
+    if (!chapterId) return;
+    const res = await fetch(`/api/chapters/${chapterId}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('taskTitle').value,
+        blockType: document.getElementById('taskBlockType').value,
+        content: document.getElementById('taskContent').value,
+        estimatedMinutes: Number(document.getElementById('taskMinutes').value),
+        missable: document.getElementById('taskMissable').checked,
+        completed: document.getElementById('taskCompleted').checked
+      })
+    });
+    if (res.ok) {
+      e.target.reset();
+      document.getElementById('taskMinutes').value = 10;
+      await refreshActiveGuide();
+    }
+  });
+
+  loadGuides();
+</script>
+</body>
+</html>
