@@ -7,15 +7,20 @@ import com.example.gameguide.dto.CreateChapterRequest;
 import com.example.gameguide.dto.CreateGuideRequest;
 import com.example.gameguide.dto.CreateTaskRequest;
 import com.example.gameguide.dto.GuideListItemDTO;
+import com.example.gameguide.dto.GuideSummaryDTO;
 import com.example.gameguide.repository.AchievementTaskRepository;
 import com.example.gameguide.repository.GameGuideRepository;
 import com.example.gameguide.repository.GuideChapterRepository;
+import com.example.gameguide.strategy.TimeEstimateStrategy;
+import com.example.gameguide.visitor.SummaryVisitor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Service
 public class GuideService {
@@ -23,14 +28,17 @@ public class GuideService {
     private final GameGuideRepository guideRepository;
     private final GuideChapterRepository chapterRepository;
     private final AchievementTaskRepository taskRepository;
+    private final Map<String, TimeEstimateStrategy> timeEstimateStrategies;
 
     public GuideService(
             GameGuideRepository guideRepository,
             GuideChapterRepository chapterRepository,
-            AchievementTaskRepository taskRepository) {
+            AchievementTaskRepository taskRepository,
+            Map<String, TimeEstimateStrategy> timeEstimateStrategies) {
         this.guideRepository = guideRepository;
         this.chapterRepository = chapterRepository;
         this.taskRepository = taskRepository;
+        this.timeEstimateStrategies = timeEstimateStrategies;
     }
 
     @Transactional
@@ -94,6 +102,29 @@ public class GuideService {
 
     @Transactional(readOnly = true)
     public GameGuide getGuideTree(Long guideId) {
+        return loadGuideTree(guideId);
+    }
+
+    @Transactional(readOnly = true)
+    public GuideSummaryDTO getGuideSummary(Long guideId, String mode) {
+        String normalizedMode = (mode == null || mode.isBlank())
+                ? "standard"
+                : mode.trim().toLowerCase(Locale.ROOT);
+
+        TimeEstimateStrategy strategy = timeEstimateStrategies.get(normalizedMode);
+        if (strategy == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unsupported time estimate mode: " + mode + ". Supported modes: standard, casual");
+        }
+
+        GameGuide guide = loadGuideTree(guideId);
+        SummaryVisitor visitor = new SummaryVisitor();
+        guide.accept(visitor);
+        return visitor.toSummaryDTO(normalizedMode, strategy);
+    }
+
+    private GameGuide loadGuideTree(Long guideId) {
         GameGuide guide = guideRepository.findWithChaptersById(guideId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guide not found: " + guideId));
         chapterRepository.findWithTasksByGuideIdOrderByOrderIndexAscIdAsc(guideId);
